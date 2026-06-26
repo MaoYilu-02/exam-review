@@ -72,17 +72,17 @@ model Question {
 }
 
 model QuizSession {
-  id            String   @id @default(cuid())
-  materialId    String
-  userId        String?
-  totalCount    Int      @default(0)
-  correctCount  Int      @default(0)
-  wrongCount    Int      @default(0)
-  currentIndex  Int      @default(0)
-  mode          String   @default("all")
-  completed     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  finishedAt    DateTime?
+  id           String   @id @default(cuid())
+  materialId   String
+  userId       String?
+  totalCount   Int      @default(0)
+  correctCount Int      @default(0)
+  wrongCount   Int      @default(0)
+  currentIndex Int      @default(0)
+  mode         String   @default("all")
+  completed    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  finishedAt   DateTime?
 
   material Material     @relation(fields: [materialId], references: [id], onDelete: Cascade)
   user     User?        @relation(fields: [userId], references: [id], onDelete: Cascade)

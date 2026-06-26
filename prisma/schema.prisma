@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Document {
+  id         String   @id @default(cuid())
+  name       String
+  uploadTime DateTime @default(now()) @map("upload_time")
+  rawText    String   @default("") @map("raw_text")
+  filePath   String
+  fileSize   Int
+
+  questions Question[]
+
+  @@map("documents")
+}
+
+model Material {
+  id          String   @id @default(cuid())
+  title       String
+  fileName    String
+  filePath    String
+  content     String   @default("")
+  status      String   @default("uploaded")
+  errorMsg    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId      String?
+
+  user            User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  knowledgePoints KnowledgePoint[]
+  questions       Question[]
+  quizSessions    QuizSession[]
+}
+
+model KnowledgePoint {
+  id          String   @id @default(cuid())
+  materialId  String
+  name        String
+  description String   @default("")
+  createdAt   DateTime @default(now())
+
+  material  Material   @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  questions Question[]
+}
+
+model Question {
+  id              String   @id @default(cuid())
+  documentId      String?
+  materialId      String?
+  knowledgePointId String?
+  type            String
+  question        String
+  options_json    String   @default("[]")
+  answer          String
+  analysis        String   @default("")
+  knowledge_point String   @default("")
+  createdAt       DateTime @default(now())
+
+  document       Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  material       Material?      @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  knowledgePoint KnowledgePoint? @relation(fields: [knowledgePointId], references: [id], onDelete: SetNull)
+  wrongQuestions ReviewRecord[]
+  quizAnswers    QuizAnswer[]
+  favorites      Favorite[]
+}
+
+model QuizSession {
+  id            String   @id @default(cuid())
+  materialId    String
+  userId        String?
+  totalCount    Int      @default(0)
+  correctCount  Int      @default(0)
+  wrongCount    Int      @default(0)
+  currentIndex  Int      @default(0)
+  mode          String   @default("all")
+  completed     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  finishedAt    DateTime?
+
+  material Material     @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  user     User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers  QuizAnswer[]
+}
+
+model QuizAnswer {
+  id         String   @id @default(cuid())
+  sessionId  String
+  questionId String
+  userAnswer String
+  isCorrect  Boolean
+  answeredAt DateTime @default(now())
+
+  session  QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model ReviewRecord {
+  id             String   @id @default(cuid())
+  userId         String   @default("anonymous")
+  questionId     String
+  correctCount   Int      @default(0)
+  wrongCount     Int      @default(0)
+  nextReviewTime DateTime?
+  mastered       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String   @default("anonymous")
+  questionId String
+  createdAt  DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  materials     Material[]
+  favorites     Favorite[]
+  reviewRecords ReviewRecord[]
+  quizSessions  QuizSession[]
+}
